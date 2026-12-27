@@ -11,7 +11,7 @@ test("Hosted upload stays in one browser", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Upload papers" }).click();
   await page.locator("input[name=subject]").fill("DBMS");
-  const buffer = execFileSync(".venv/bin/python", [
+  const buffer = execFileSync("../.venv/bin/python", [
     "-c",
     `from fpdf import FPDF
 import sys

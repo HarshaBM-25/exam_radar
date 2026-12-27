@@ -8,7 +8,7 @@ module.exports = defineConfig({
   webServer: [
     {
       command:
-        "FRONTEND_ORIGIN=http://127.0.0.1:8126 .venv/bin/uvicorn hosted:app --port 8127",
+        "FRONTEND_ORIGIN=http://127.0.0.1:8126 ../.venv/bin/uvicorn --app-dir ../backend hosted:app --port 8127",
       url: "http://127.0.0.1:8127/health",
     },
     {

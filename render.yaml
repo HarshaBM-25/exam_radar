@@ -2,6 +2,7 @@ services:
   - type: web
     name: exam-radar-api
     runtime: python
+    rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn hosted:app --host 0.0.0.0 --port $PORT

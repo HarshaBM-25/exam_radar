@@ -1,3 +1,4 @@
+from pathlib import Path
 import hashlib
 import io
 import json
@@ -111,4 +112,4 @@ def remove(key: str):
     run("DELETE FROM papers WHERE id=?", (key,))
 
 
-app.mount("/", StaticFiles(directory="out", html=True, check_dir=False))
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "frontend" / "out", html=True, check_dir=False))

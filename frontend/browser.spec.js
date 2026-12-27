@@ -5,7 +5,7 @@ for (const width of [1280, 375]) {
     await page.goto("/");
     await page.waitForTimeout(2400);
     await page.screenshot({
-      path: "private/landing-" + width + ".png",
+      path: "../private/landing-" + width + ".png",
       fullPage: true,
     });
     expect(
@@ -20,7 +20,7 @@ for (const width of [1280, 375]) {
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await page.screenshot({
-      path: "private/dashboard-" + width + ".png",
+      path: "../private/dashboard-" + width + ".png",
       fullPage: true,
     });
     await page.locator(".cell").first().click();
@@ -40,7 +40,7 @@ test("landing shortcuts and subject-specific batch import", async ({
 }) => {
   const { execFileSync } = require("node:child_process");
   const pdf = (i) =>
-    execFileSync(".venv/bin/python", [
+    execFileSync("../.venv/bin/python", [
       "-c",
       `from fpdf import FPDF
 import sys

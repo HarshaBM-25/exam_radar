@@ -34,3 +34,6 @@ A first build caught an unclosed JSX expression. The first mobile run measured 3
 
 ## Navigation and deployment rehearsal
 Added a visible Home action, browser history and directional View Transitions with a reduced-motion path. Split hosted processing from local SQLite. Built both frontend variants in separate directories. Ran Python unittest (1 pass), Node (4 passes), browser.spec.js (5 passes including both history modes), and hosted.spec.js (1 pass). The hosted check used static HTTP on port 8126 and FastAPI on 8127. It checked /health, absence of the local library API, synthetic upload, reload and a clean second browser. No public deployment was verified. Same model environment, effort setting unavailable.
+
+## Repository split
+Moved Next.js and browser tests to frontend/ and Python to backend/. Updated the launcher, Render root directory, Vercel configuration location and deployment guide. The new frontend build, four Node tests, one backend test and five local browser tests passed. The hosted browser test also passed using the previously built static export with the relocated API. Model environment unchanged, effort setting unavailable.
