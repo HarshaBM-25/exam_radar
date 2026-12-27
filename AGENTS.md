@@ -1,0 +1,2 @@
+# Exam Radar
+Keep uploaded papers, extracted text, databases and secrets out of Git. Use synthetic fixtures in tests. Keep analysis local and reproducible. Preserve paper, page and year when editing. Explain scoring changes in README and test small samples, missing marks and ties. Run python -m unittest, npm run build and npx playwright test before release with the server running for browser tests. Record real commands, outcomes and observed model settings in evidence/. Never infer reasoning settings from task difficulty.

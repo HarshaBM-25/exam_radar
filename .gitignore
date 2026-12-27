@@ -1,0 +1,10 @@
+private/
+*.db*
+.venv/
+__pycache__/
+node_modules/
+.next/
+out/
+.env*
+test-results/
+*.zip
