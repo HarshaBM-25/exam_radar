@@ -52,7 +52,13 @@ def papers():
 
 
 @app.post("/api/papers")
-def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100)):
+def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100),
+           subject: str = Form("Database Management Systems", max_length=80)):
+    subject = " ".join(subject.split())
+    if not subject:
+        raise HTTPException(400, "Enter a subject.")
+    if subject.casefold() in ("dbms", "database management systems"):
+        subject = "Database Management Systems"
     raw = file.file.read(10_000_001)
     if len(raw) > 10_000_000 or not raw.startswith(b"%PDF"):
         raise HTTPException(400, "Choose a PDF under 10 MB.")
@@ -67,8 +73,11 @@ def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100)):
         raise HTTPException(400, "Cannot read this PDF. Check for encryption or corruption.")
     if not questions:
         raise HTTPException(400, "No numbered questions found. Use a text PDF or run OCR first.")
+    if subject != "Database Management Systems":
+        for question in questions:
+            question["topic"] = "Unsorted"
     key = hashlib.sha256(raw).hexdigest()
-    paper = dict(id=key, name=file.filename, year=year, questions=questions)
+    paper = dict(id=key, subject=subject, name=file.filename, year=year, questions=questions)
     try:
         run("INSERT INTO papers VALUES (?,?)", (key, json.dumps(paper)))
     except sqlite3.IntegrityError:

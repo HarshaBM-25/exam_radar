@@ -26,3 +26,8 @@ Three exam sessions produced 28, 30 and 26 subquestions. Each passed the ten-opt
 
 ## Usability iteration
 Feedback on excessive scrolling led to six concept rows per page and on-demand sources. The previous rotating topic list became a module-based schedule. Private review of 84 question summaries produced 51 concept groups. Browser checks at 375 and 1280 pixels verified five days with five tasks and 90 minutes each, plus opening a source scan. Four Node tests cover grouping, priority selection, scores and time budgets. Same Codex environment, effort setting unavailable.
+
+## Presentation and onboarding
+The landing illustration uses the demo heatmap data, CSS motion and pointer tilt with a reduced-motion fallback. Separate entry points support a read-only demo or a subject-specific upload. Existing reviewed DBMS records keep their original IDs.
+
+A first build caught an unclosed JSX expression. The first mobile run measured 386 px of content in a 375 px viewport. Clipping the rotating beam to its orbit resolved the overflow. After rebuilding, Python unittest passed 1 test, Node passed 4, and Playwright passed 3 in 14.8 seconds including a synthetic two-file import, subject persistence after reload, and demo export at both widths. Screenshots are from the isolated browser test library. Codex runtime unchanged, effort setting unavailable.
