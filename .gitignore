@@ -8,3 +8,4 @@ out/
 .env*
 test-results/
 *.zip
+.vercel/

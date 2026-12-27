@@ -1,5 +1,6 @@
 # Exam Radar
 
+See [Vercel and Render deployment](DEPLOY.md) for the hosted build.
 Use past questions to choose your first revision session. Try five synthetic DBMS papers from two years, switch the heatmap to Year, open SQL queries, then build a one-day plan and export CSV.
 
 ![Exam Radar landing page](evidence/landing-1280.png)

@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { api, hosted } from "./api";
+import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Radar,
   Upload,
   LayoutGrid,
@@ -23,14 +26,16 @@ const subjectOf = (p) => p.subject || dbms;
 const tabs = ["Overview", "Questions", "Study plan"];
 const icons = [LayoutGrid, BookOpen, CalendarDays];
 const blank = { topic: "", paper: "", year: "" };
-async function api(path = "", options) {
-  const response = await fetch("/api/papers" + path, options);
-  const body = await response.json();
-  if (!response.ok)
-    throw Error(
-      typeof body.detail === "string" ? body.detail : "Check your input.",
-    );
-  return body;
+function animate(update, back = false) {
+  if (
+    !document.startViewTransition ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    update();
+    return;
+  }
+  document.documentElement.dataset.direction = back ? "back" : "forward";
+  document.startViewTransition(() => flushSync(update));
 }
 export default function Home() {
   const [saved, setSaved] = useState([]),
@@ -44,22 +49,73 @@ export default function Home() {
     [modal, setModal] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api()
-      .then((p) => {
-        setSaved(p);
-      })
-      .catch(() => setError("Cannot reach FastAPI. Run the local server."));
-  }, []);
   const subjects = [...new Set(saved.map(subjectOf))];
   const papers = sample ? demo : saved.filter((p) => subjectOf(p) === subject);
-  function enter(name, i = 0) {
-    setSubject(name || dbms);
-    setSample(!name);
-    setHome(false);
+  function show(route) {
+    setHome(!route);
+    setSubject(route?.name || dbms);
+    setSample(!route?.name);
+    setTab(route?.tab ?? 0);
+    setFilter(route?.filter || blank);
+    setAnnual(route?.annual ?? false);
     setModal("");
-    setAnnual(false);
-    go(i);
+    setError("");
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    function restore(event) {
+      const route = event.state?.radar;
+      animate(
+        () => show(route),
+        !route || route.step < (historyStep.current || 0),
+      );
+      historyStep.current = route?.step || 0;
+    }
+    window.addEventListener("popstate", restore);
+    history.scrollRestoration = "manual";
+    let active = true;
+    api()
+      .then((data) => {
+        if (!active) return;
+        setSaved(data);
+        const route = history.state?.radar;
+        if (
+          route &&
+          (!route.name || data.some((p) => subjectOf(p) === route.name))
+        ) {
+          historyStep.current = route.step;
+          show(route);
+        }
+      })
+      .catch(() =>
+        setError(
+          hosted
+            ? "Browser storage is unavailable."
+            : "Cannot reach FastAPI. Run the local server.",
+        ),
+      );
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", restore);
+    };
+  }, []);
+  const historyStep = useRef(0);
+  function navigate(route) {
+    if (route) route.step = ++historyStep.current;
+    history.pushState(
+      { radar: route },
+      "",
+      location.pathname +
+        location.search +
+        (route ? "#" + ["overview", "questions", "plan"][route.tab] : ""),
+    );
+    animate(() => show(route), !route);
+  }
+  function enter(name, tab = 0) {
+    navigate({ name, tab });
+  }
+  function backHome() {
+    navigate(null);
   }
   function openUpload() {
     setFiles([]);
@@ -70,10 +126,7 @@ export default function Home() {
 
   const cols = annual ? years : papers.map((p) => p.name);
   function go(i, f = blank) {
-    setTab(i);
-    setFilter(f);
-    setError("");
-    window.scrollTo(0, 0);
+    navigate({ name: sample ? null : subject, tab: i, filter: f, annual });
   }
   async function change(fn) {
     setBusy(true);
@@ -165,18 +218,21 @@ export default function Home() {
         <>
           <header>
             <nav>
-              <button
-                className="brand"
-                onClick={() => {
-                  setHome(true);
-                  go(0);
-                }}
-              >
-                <i>
-                  <Radar size={24} />
-                </i>
-                Exam Radar
-              </button>
+              <div className="workspace-brand">
+                <button
+                  className="back-home"
+                  onClick={backHome}
+                  aria-label="Back to home"
+                >
+                  <ArrowLeft /> Home
+                </button>
+                <button className="brand" onClick={backHome}>
+                  <i>
+                    <Radar size={24} />
+                  </i>
+                  Exam Radar
+                </button>
+              </div>
               <div className="tabs">
                 {tabs.map((t, i) => {
                   const Icon = icons[i];
@@ -446,6 +502,12 @@ export default function Home() {
                 Choose numbered PDFs with selectable text. Up to 10 MB and 60
                 pages each. Scans need OCR first.
               </p>
+              {hosted && (
+                <p>
+                  PDFs are sent to Render for extraction. Results are saved in
+                  this browser. Avoid uploading sensitive documents.
+                </p>
+              )}
               <form className="importer" onSubmit={upload}>
                 <label>
                   Subject
@@ -551,8 +613,8 @@ export default function Home() {
                                 subject === name &&
                                 papers.length === 1
                               )
-                                setHome(true);
-                              go(0);
+                                backHome();
+                              else go(0);
                             })
                           }
                         >

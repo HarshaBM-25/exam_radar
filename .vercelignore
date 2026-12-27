@@ -1,0 +1,13 @@
+private
+*.db*
+*.pdf
+*.zip
+.venv
+.env*
+.next
+out
+node_modules
+test-results
+__pycache__
+evidence
+*.py

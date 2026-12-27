@@ -51,8 +51,7 @@ def papers():
     return [json.loads(row[0]) for row in run("SELECT data FROM papers ORDER BY rowid")]
 
 
-@app.post("/api/papers")
-def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100),
+def extract(file: UploadFile = File(), year: int = Form(ge=1900, le=2100),
            subject: str = Form("Database Management Systems", max_length=80)):
     subject = " ".join(subject.split())
     if not subject:
@@ -77,7 +76,14 @@ def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100),
         for question in questions:
             question["topic"] = "Unsorted"
     key = hashlib.sha256(raw).hexdigest()
-    paper = dict(id=key, subject=subject, name=file.filename, year=year, questions=questions)
+    return dict(id=key, subject=subject, name=file.filename, year=year, questions=questions)
+
+
+@app.post("/api/papers")
+def upload(file: UploadFile = File(), year: int = Form(ge=1900, le=2100),
+           subject: str = Form("Database Management Systems", max_length=80)):
+    paper = extract(file, year, subject)
+    key = paper["id"]
     try:
         run("INSERT INTO papers VALUES (?,?)", (key, json.dumps(paper)))
     except sqlite3.IntegrityError:
