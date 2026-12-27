@@ -363,6 +363,12 @@ export default function Home() {
               </section>
             </div>
             <footer>
+              {papers.some((p) => p.source) && (
+                <>
+                  Counts include both OR options. Each exam offers 200 marks, of
+                  which you answer 100. <br />
+                </>
+              )}
               Based on {papers.length} papers across {years.length} year(s).
               Historical patterns can’t predict your next exam.
             </footer>
@@ -411,9 +417,18 @@ export default function Home() {
                     .map((q) => (
                       <article key={papers[q.i].id + "-" + q.index}>
                         <small>
-                          {papers[q.i].name} · Page {q.page}
+                          {papers[q.i].name} {papers[q.i].source} · Page{" "}
+                          {q.page}
                         </small>
                         <h3>{q.text}</h3>
+                        {q.scan && (
+                          <img
+                            loading="lazy"
+                            style={{ width: "100%", maxWidth: 1050 }}
+                            alt={"Original question: " + q.text}
+                            src={"data:image/jpeg;base64," + q.scan}
+                          />
+                        )}
                         {sample ? (
                           q.topic + " · " + q.marks + " marks"
                         ) : (

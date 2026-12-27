@@ -25,3 +25,8 @@ npx playwright install chromium
 npx playwright test
 ```
 For a release ZIP run npm ci before frontend checks. See [Codex evidence](evidence/README.md).
+
+## Reviewed scans
+The web uploader still requires selectable text. For a local reviewed collection, install Poppler (pdftoppm) and run `.venv/bin/python import_review.py`. This optional importer stores question images in SQLite. Keep the database private. The release does not contain any student scans.
+
+In private/review.txt start each exam with @filename.pdf|Session name|2025 then add one row per subquestion such as `1 180 230 10 E Diagram design`. Fields are page, top and bottom at 610 px page width, marks, topic code from TOPICS and a short description. An optional slope follows the page number as in 2:0.029. This format assumes ten 20-mark options. Existing imports are skipped to preserve edits.

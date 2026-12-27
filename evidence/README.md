@@ -18,3 +18,8 @@ This is a stage summary for one Codex session. The environment identifies the as
 
 ## Retrospective
 The two-year constraint made per-sitting evidence more useful than long-term trends. The largest remaining uncertainty is real PDF layout. For each provided paper, compare detected and actual question counts, matched marks and correct topic suggestions before correction. Record only aggregate results here. No student papers were available for this run. Attach any original session exports showing model and effort settings separately after checking for private data.
+
+## Real-paper validation follow-up
+Same Codex environment, effort setting unavailable. Four scanned PDFs yielded zero text pages via pdftotext. Page inspection revealed a bundled winter sitting and repeated practice sections. Local Tesseract OCR lost marks and table structure. Manually reviewed row boundaries, labels and marks replaced OCR guesses. This measures reviewed ingestion, not automated classification accuracy.
+
+Three exam sessions produced 28, 30 and 26 subquestions. Each passed the ten-option check at 20 marks per option. Winter grouped by ending year. Model papers excluded. Fixed skew on one page after inspecting a clipped row. Production build, Python test, two Node checks and both Playwright viewport checks passed again. A separate local browser run saw 3 sessions, 9 topics and decoded 84 question images. No original papers, annotations or database in the release.
