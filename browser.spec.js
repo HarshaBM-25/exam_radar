@@ -15,7 +15,10 @@ for (const width of [1280, 375]) {
       fullPage: true,
     });
     await page.locator(".cell").first().click();
-    await expect(page.locator("article")).toHaveCount(2);
+    await expect(page.locator(".question")).toHaveCount(2);
+    await page.locator(".question").first().click();
+    await expect(page.locator("dialog article")).toHaveCount(1);
+    await page.keyboard.press("Escape");
     await page.getByText("Study plan", { exact: true }).click();
     const download = page.waitForEvent("download");
     await page.getByText("Export CSV").click();

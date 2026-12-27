@@ -10,7 +10,7 @@ On Linux with Python 3.12 and venv, run `./run.sh` from the extracted release. V
 Use Upload paper once per sitting for a single subject. Review labels and marks under Questions. Click the subject to manage papers. Delete prior papers before switching subjects. Files are processed locally and extracted records persist in radar.db. The original PDFs are discarded. Use trusted PDFs only. Keep the single-user server on loopback.
 
 ## How ranking works
-Paper coverage counts a topic once per paper even if several questions mention it. The heatmap counts each question. Scores round 40 × paper coverage + 35 × topic marks / largest labeled topic total + 25 × latest-year paper coverage. Coverage ranges from zero to one. Missing marks contribute zero. When all labeled totals are zero, divide the remaining weighted sum by 0.65. Ties sort alphabetically. Unsorted questions stay outside the study plan. Sessions rotate through the ranking in roughly 30-minute blocks.
+Paper coverage counts a topic once per paper even if several questions mention it. The heatmap counts each question. Scores round 40 × paper coverage + 35 × topic marks / largest labeled topic total + 25 × latest-year paper coverage. Coverage ranges from zero to one. Missing marks contribute zero. When all labeled totals are zero, divide the remaining weighted sum by 0.65. Ties sort alphabetically. Unsorted questions stay outside the study plan.
 
 ## Limits
 Use selectable text with numbered lines such as Q1. Explain ACID [5]. Marks should end the question. Scans, columns, subparts, optional sections and page continuations may need preprocessing. One keyword-based DBMS topic per question. Other subjects need manual labels. Incorrect boundaries require fixing the source and re-uploading. These scores describe the sample only.
@@ -30,3 +30,10 @@ For a release ZIP run npm ci before frontend checks. See [Codex evidence](eviden
 The web uploader still requires selectable text. For a local reviewed collection, install Poppler (pdftoppm) and run `.venv/bin/python import_review.py`. This optional importer stores question images in SQLite. Keep the database private. The release does not contain any student scans.
 
 In private/review.txt start each exam with @filename.pdf|Session name|2025 then add one row per subquestion such as `1 180 230 10 E Diagram design`. Fields are page, top and bottom at 610 px page width, marks, topic code from TOPICS and a short description. An optional slope follows the page number as in 2:0.029. This format assumes ten 20-mark options. Existing imports are skipped to preserve edits.
+
+## Questions and study plan
+The Questions tab ranks concepts by distinct papers, then highest marks, latest year and estimated difficulty. A concept in three or more papers is Must study, two is Important and one is Practice. The appearance count includes multiple subquestions in one paper. Paper, topic and year filters recalculate counts. Expand a concept to see individual variants.
+
+Reviewed local records may include module, concept, prompt, studyTitle and level (1–3). The student collection uses manually summarized prompts with original image rows for exact tables and wording. Generic uploads fall back to normalized matching text, a DBMS topic-to-module lookup and estimated difficulty from question verbs. Unmapped topics appear in Other. Private annotations are excluded from the public demo.
+
+The plan takes up to five concepts per module. Day slots follow module order. Extra days revisit selected concepts. Time is weighted by estimated difficulty plus distinct paper count capped at three. CSV includes each study prompt, priority, recurrence, difficulty and allocated minutes.

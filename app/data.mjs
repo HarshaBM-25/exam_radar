@@ -94,13 +94,101 @@ export function analyze(papers) {
     ),
   };
 }
-export function plan(rows, days, minutes) {
-  const topics = rows.filter((r) => r.topic !== "Unsorted");
-  if (!topics.length) return [];
-  const slots = Math.max(1, Math.floor(minutes / 30));
-  return Array.from({ length: days * slots }, (_, i) => [
-    1 + Math.floor(i / slots),
-    topics[i % topics.length].topic,
-    Math.floor(minutes / slots) + (i % slots < minutes % slots ? 1 : 0),
-  ]);
+const modules = {
+  "ER model": 1,
+  "DBMS fundamentals": 1,
+  "Relational model": 2,
+  "Relational algebra": 2,
+  Normalization: 3,
+  "File organization": 3,
+  "SQL queries": 4,
+  Transactions: 4,
+  "Concurrency control": 5,
+  "Database security": 5,
+  Indexing: 5,
+  NoSQL: 5,
+};
+export const difficulty = ["", "Easy", "Medium", "Hard"];
+export function rank(questions) {
+  const groups = new Map();
+  for (const q of questions) {
+    const module = q.module ?? modules[q.topic] ?? 0;
+    const prompt = q.prompt || q.text;
+    const id = JSON.stringify([
+      module,
+      q.concept || prompt.toLowerCase().replace(/\s+/g, " ").trim(),
+    ]);
+    const level =
+      q.level ||
+      (/design|compute|decompose|write|draw/i.test(prompt)
+        ? 3
+        : /explain|compare|illustrate/i.test(prompt)
+          ? 2
+          : 1);
+    if (!groups.has(id)) groups.set(id, { id, module, items: [] });
+    groups.get(id).items.push({ ...q, prompt, level });
+  }
+  return [...groups.values()]
+    .map((g) => {
+      const items = g.items.sort((a, b) => b.year - a.year || b.i - a.i);
+      const hits = new Set(items.map((q) => q.i)).size;
+      const marks = Math.max(...items.map((q) => q.marks || 0));
+      const level = Math.max(...items.map((q) => q.level));
+      const label =
+        hits >= 3 ? "Must study" : hits === 2 ? "Important" : "Practice";
+      return {
+        ...g,
+        level,
+        hits,
+        marks,
+        label,
+        title:
+          items.length > 1
+            ? items[0].studyTitle || items[0].prompt
+            : items[0].prompt,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.hits - a.hits ||
+        b.marks - a.marks ||
+        b.items[0].year - a.items[0].year ||
+        b.level - a.level ||
+        a.title.localeCompare(b.title),
+    );
+}
+
+// Select in rank order, keeping modules balanced even for a very short plan.
+export function plan(groups, days, minutes) {
+  if (!days || !minutes) return [];
+  const buckets = new Map();
+  for (const g of groups) {
+    if (g.items.every((q) => q.topic === "Unsorted")) continue;
+    if (!buckets.has(g.module)) buckets.set(g.module, []);
+    const list = buckets.get(g.module);
+    if (list.length < 5) list.push(g);
+  }
+  const lists = [...buckets.values()].sort((a, b) => a[0].module - b[0].module);
+  const selected = [];
+  for (let i = 0; i < 5; i++)
+    for (const list of lists) if (list[i]) selected.push(list[i]);
+  const tasks = selected
+    .slice(0, days * minutes)
+    .sort((a, b) => a.module - b.module);
+  const slots = Array.from({ length: days }, () => []);
+  tasks.forEach((g, i) => slots[Math.floor((i * days) / tasks.length)].push(g));
+  // Spare days revisit the highest priorities.
+  return slots.flatMap((list, i) => {
+    const review = !list.length;
+    if (review && selected.length) list.push(selected[i % selected.length]);
+    const weight = (g) => g.level + Math.min(g.hits, 3);
+    let remaining = minutes - list.length,
+      total = list.reduce((s, g) => s + weight(g), 0);
+    return list.map((g) => {
+      const extra = Math.round((remaining * weight(g)) / total);
+      remaining -= extra;
+      total -= weight(g);
+      return { ...g, day: i + 1, minutes: 1 + extra, review };
+    });
+  });
 }
