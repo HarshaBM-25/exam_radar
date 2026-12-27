@@ -1,0 +1,20 @@
+# Codex Evidence Pack
+
+This is a stage summary for one Codex session. The environment identifies the assistant as GPT-6-based Codex. The exact model variant and reasoning-effort setting were unavailable for every stage. No model switches or effort changes were verified. No model runs inside the app.
+
+| Stage | Codex work and cost decision | Evidence |
+|---|---|---|
+| Discovery | Inspected workspace. Isolated project from unrelated parent Git history. Scoped to two years and several sittings. | 6947ef3, brief.md, AGENTS.md |
+| Backend | Used deterministic local extraction to avoid per-paper inference cost. Wrote synthetic PDF integration test. | 247d2f7, server.py, test_server.py |
+| Interface and logic | Separated scoring and scheduling from rendering. Used arithmetic tests for repeated sittings and time budgets. | 64ea1f3, app/data.mjs, data.test.mjs |
+| Debugging | Traced a stalled sandbox test to the async client wait. Repeated outside sandbox. Switched slow frontend installation to cached Next 16.3.4. | requirements.txt, package-lock.json |
+| Verification | Built static export and ran Playwright against temporary FastAPI and SQLite with headless Brave. Inspected desktop screenshot. | browser.spec.js, dashboard-1280.png, dashboard-375.png |
+| Release | Packaged static UI with Python launcher. Excluded student data. | run.sh, README.md |
+
+## Observed results
+- Python unittest passed 1 integration test covering invalid input, duplicate PDF, two pages, correction persistence and deletion. TestClient warned about the httpx adapter being deprecated.
+- Node passed 2 tests covering scores, missing marks, ties, time budgets and unclassified topics.
+- Next.js 16.3.4 webpack export completed. Playwright passed 2 tests in 4.9 seconds with 1280 and 375 px viewports. The browser checks used demo data and verified the CSV filename. Upload was exercised at API level.
+
+## Retrospective
+The two-year constraint made per-sitting evidence more useful than long-term trends. The largest remaining uncertainty is real PDF layout. For each provided paper, compare detected and actual question counts, matched marks and correct topic suggestions before correction. Record only aggregate results here. No student papers were available for this run. Attach any original session exports showing model and effort settings separately after checking for private data.
