@@ -107,3 +107,25 @@ test("locate question and marks columns without treating a blank sheet as a grid
   ])
     assert.ok(Math.abs(edge.n - x) <= 1);
 });
+
+test("a repeated question in one sitting cannot earn Must study", () => {
+  const q = {
+    text: "Explain ACID",
+    topic: "Transactions",
+    marks: 5,
+    year: 2025,
+  };
+  const group = (...ids) => rank(ids.map((i) => ({ ...q, i })))[0];
+  assert.equal(group(0, 0, 0).label, "Practice");
+  assert.equal(group(0, 0, 1).label, "Important");
+  assert.equal(group(0, 1, 2).label, "Must study");
+});
+
+test("the demo's normalization score uses the latest year and the marks leader", () => {
+  const { rows } = analyze(demo);
+  const row = rows.find((r) => r.topic === "Normalization");
+  assert.deepEqual(
+    [row.hits, row.marks, row.recent, row.score],
+    [4, 65, 0.5, 73],
+  );
+});

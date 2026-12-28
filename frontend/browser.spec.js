@@ -1,3 +1,4 @@
+const { readFile } = require("node:fs/promises");
 const { test, expect } = require("@playwright/test");
 for (const width of [1280, 375]) {
   test("Explore and export at " + width, async ({ page }) => {
@@ -14,6 +15,11 @@ for (const width of [1280, 375]) {
     await page.getByRole("button", { name: "Try live demo" }).click();
     await page.locator(".toggle button").last().click();
     await expect(page.locator("th")).toHaveCount(3);
+    // Three 2024 sittings contain six SQL questions. The 2025 pair has five.
+    await expect(page.locator("tbody tr").first().locator(".cell")).toHaveText([
+      "6",
+      "5",
+    ]);
     await page.locator(".toggle button").first().click();
     await expect(page.locator("th")).toHaveCount(6);
     expect(
@@ -31,7 +37,22 @@ for (const width of [1280, 375]) {
     await page.getByText("Study plan", { exact: true }).click();
     const download = page.waitForEvent("download");
     await page.getByText("Export CSV").click();
-    expect((await download).suggestedFilename()).toBe("exam-radar.csv");
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("exam-radar.csv");
+    const csv = await readFile(await file.path(), "utf8");
+    const [header, ...records] = csv.trim().split(/\r?\n/);
+    expect(header).toBe(
+      "Day,Module,Question,Priority,Difficulty,Appearances,Papers,Minutes,Review",
+    );
+    const totals = {};
+    for (const record of records) {
+      // Read from both ends so commas in question text stay inside the field.
+      const day = record.match(/^"(\d+)",/)[1];
+      const minutes = Number(record.match(/,"(\d+)","(?:Yes|No)"$/)[1]);
+      expect(minutes).toBeGreaterThan(0);
+      totals[day] = (totals[day] || 0) + minutes;
+    }
+    expect(totals).toEqual({ 1: 90, 2: 90, 3: 90, 4: 90, 5: 90 });
   });
 }
 test("landing shortcuts and subject-specific batch import", async ({
