@@ -36,52 +36,47 @@ for (const width of [1280, 375]) {
 }
 test("landing shortcuts and subject-specific batch import", async ({
   page,
-  request,
 }) => {
-  const { execFileSync } = require("node:child_process");
-  const pdf = (i) =>
-    execFileSync("../.venv/bin/python", [
-      "-c",
-      `from fpdf import FPDF
-import sys
-p=FPDF()
-p.add_page()
-p.set_font("Helvetica",size=12)
-p.cell(text="Q1. Explain ACID ${i} [5]")
-sys.stdout.buffer.write(bytes(p.output()))`,
-    ]);
-  const subject = "Physics " + Date.now();
-  try {
-    await page.goto("/");
-    await page.getByText("Prioritize questions").click();
-    await expect(
-      page.getByRole("heading", { name: "Questions", exact: true }),
-    ).toBeVisible();
-    await page.locator(".brand").click();
-    await page.getByRole("button", { name: "Upload papers" }).click();
-    await page.locator("input[name=subject]").fill(subject);
-    await page.locator("input[type=file]").setInputFiles(
-      [1, 2].map((i) => ({
-        name: i + ".pdf",
-        mimeType: "application/pdf",
-        buffer: pdf(i),
-      })),
-    );
-    await page.locator(".fileyear input").first().fill("2023");
-    await page.getByRole("button", { name: "Analyze papers" }).click();
-    await expect(page.locator(".source")).toContainText(subject);
-    await expect(page.locator(".question")).toHaveCount(2);
-    await page.reload();
-    await expect(page.locator(".source")).toContainText(subject);
-    await page.getByRole("button", { name: "Back to home" }).click();
-    await page.getByText("My subjects").click();
-    await page.getByText(subject).click();
-    await expect(page.locator(".intro")).toContainText("2 papers");
-    await expect(page.locator(".intro")).toContainText("2023");
-  } finally {
-    for (const p of await (await request.get("/api/papers")).json())
-      if (p.subject === subject) await request.delete("/api/papers/" + p.id);
+  const sent = [];
+  page.on("request", (req) => {
+    if (
+      req.method() !== "GET" ||
+      req.url().includes("/api/") ||
+      req.url().endsWith("/parse")
+    )
+      sent.push(req.url());
+  });
+  const files = [];
+  for (const i of [1, 2]) {
+    await page.setContent("<p>Q1. Explain ACID " + i + " [5]</p>");
+    files.push({
+      name: i + ".pdf",
+      mimeType: "application/pdf",
+      buffer: await page.pdf(),
+    });
   }
+  const subject = "Physics " + Date.now();
+  await page.goto("/");
+  await page.getByText("Prioritize questions").click();
+  await expect(
+    page.getByRole("heading", { name: "Questions", exact: true }),
+  ).toBeVisible();
+  await page.locator(".brand").click();
+  await page.getByRole("button", { name: "Upload papers" }).click();
+  await page.locator("input[name=subject]").fill(subject);
+  await page.locator("input[type=file]").setInputFiles(files);
+  await page.locator(".fileyear input").first().fill("2023");
+  await page.getByRole("button", { name: "Analyze papers" }).click();
+  await expect(page.locator(".source")).toContainText(subject);
+  await expect(page.locator(".question")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator(".source")).toContainText(subject);
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.getByText("My subjects").click();
+  await page.getByText(subject).click();
+  await expect(page.locator(".intro")).toContainText("2 papers");
+  await expect(page.locator(".intro")).toContainText("2023");
+  expect(sent).toEqual([]);
 });
 for (const reducedMotion of ["reduce", "no-preference"]) {
   test("History and home with motion " + reducedMotion, async ({ page }) => {
@@ -99,3 +94,49 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
     await expect(page.locator(".landing")).toBeVisible();
   });
 }
+test("local DBMS records support edits, duplicate rejection and removal", async ({
+  page,
+}) => {
+  await page.setContent(
+    "<p>Q1. Explain ACID [5]</p><p>Q2. Describe SQL joins (10 marks)</p>",
+  );
+  const file = {
+    name: "dbms.pdf",
+    mimeType: "application/pdf",
+    buffer: await page.pdf(),
+  };
+  await page.goto("/");
+  async function submit() {
+    await page.locator("input[name=subject]").fill("DBMS");
+    await page.locator("input[type=file]").setInputFiles(file);
+    await page.getByRole("button", { name: "Analyze papers" }).click();
+  }
+  await page.getByRole("button", { name: "Upload papers" }).click();
+  await submit();
+  await expect(page.locator(".intro")).toContainText("2 questions");
+  await page.locator(".tabs button").nth(1).click();
+  await page.locator(".question").filter({ hasText: "ACID" }).click();
+  await expect(page.locator("dialog article small")).toContainText("5 marks");
+  await page.getByText("Edit topic or marks").click();
+  await expect(page.locator("input[name=topic]")).toHaveValue("Transactions");
+  await page.locator("input[name=marks]").fill("8");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog article small")).toContainText("8 marks");
+  await page.keyboard.press("Escape");
+  await page.locator("header .primary").click();
+  await submit();
+  await expect(page.locator("dialog [role=alert]")).toContainText(
+    "already in your library",
+  );
+  await page.getByText("Open my subjects").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Delete", { exact: true }).click();
+  await expect(page.locator(".landing")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("My subjects")).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("exam-radar.papers.v1")),
+    ),
+  ).toEqual([]);
+});

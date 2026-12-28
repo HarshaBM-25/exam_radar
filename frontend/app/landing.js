@@ -1,4 +1,3 @@
-import { hosted } from "./api";
 import {
   Radar,
   ArrowRight,
@@ -149,10 +148,7 @@ export default function Landing({ openDemo, upload, library, hasSaved }) {
               </button>
             </div>
             <div className="privacy">
-              <ShieldCheck />{" "}
-              {hosted
-                ? "Online PDF processing · Results saved in this browser"
-                : "Your papers stay on this device."}
+              <ShieldCheck /> Your papers stay on this device.
             </div>
           </div>
           <Preview />

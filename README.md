@@ -1,6 +1,5 @@
 # Exam Radar
 
-
 Use past questions to choose your first revision session. Try five synthetic DBMS papers from two years, switch the heatmap to Year, open SQL queries, then build a one-day plan and export CSV.
 
 ![Exam Radar landing page](evidence/landing-1280.png)
@@ -13,20 +12,14 @@ Use past questions to choose your first revision session. Try five synthetic DBM
 
 ![Exam Radar dashboard](evidence/dashboard-1280.png)
 
-## Project layout
+## Deployment
 
-| Folder | Contents | Deployment root |
-| --- | --- | --- |
-| [frontend](frontend/) | Next.js, scoring, study planner and browser tests | Vercel • `frontend` |
-| [backend](backend/) | FastAPI, PDF extraction and Python tests | Render • `backend` |
-| [evidence](evidence/) | Codex workflow and screenshots | Documentation only |
-
-See the [deployment guide](DEPLOY.md) for the environment variables and service setup. Keep `render.yaml` in the repository root.
+Exam Radar runs entirely in the browser. Deploy [frontend/](frontend/) as a static site on Vercel. See [deployment instructions](DEPLOY.md). No server, API key or external database is needed.
 
 ## Run locally
-On Linux with Python 3.12 and venv, run `./run.sh` from the extracted release. Visit http://127.0.0.1:8000. First setup downloads dependencies. A Git checkout also needs Node 22 and npm to build Next.js. No API key required.
+Use Node 22.13+ or 24. Run `./run.sh` from the repository root and visit http://127.0.0.1:8000. The first run from a Git checkout installs dependencies and builds the site. For development, run `npm ci` and `npm run dev` from frontend/.
 
-Upload each sitting as a separate file. Review labels and marks under Questions. Click the subject to manage papers. Subject libraries are separate. Duplicate PDF checks span the library. Files are processed locally and extracted records persist in radar.db. The original PDFs are discarded. Use trusted PDFs only. Keep the single-user server on loopback.
+Upload each sitting as a separate PDF. PDF.js extracts selectable text and identifies numbered questions on your device. Review topic labels and marks in Questions. My subjects manages saved papers. Results persist in this browser for this site only. Clearing site storage deletes the library. The original files are not stored.
 
 ## How ranking works
 Paper coverage counts a topic once per paper even if several questions mention it. The heatmap counts each question. Scores round 40 × paper coverage + 35 × topic marks / largest labeled topic total + 25 × latest-year paper coverage. Coverage ranges from zero to one. Missing marks contribute zero. When all labeled totals are zero, divide the remaining weighted sum by 0.65. Ties sort alphabetically. Unsorted questions stay outside the study plan.
@@ -35,21 +28,16 @@ Paper coverage counts a topic once per paper even if several questions mention i
 Use selectable text with numbered lines such as Q1. Explain ACID [5]. Marks should end the question. Scans, columns, subparts, optional sections and page continuations may need preprocessing. One keyword-based DBMS topic per question. Other subjects need manual labels. Incorrect boundaries require fixing the source and re-uploading. These scores describe the sample only.
 
 ## Verify
-After setup, from the repository root run
+From frontend/ with dependencies installed, run
+
 ```sh
-.venv/bin/python -m unittest discover -s backend
-cd frontend
 node data.test.mjs
 npm run build
 npx playwright install chromium
 npx playwright test
 ```
-For a release ZIP run `npm ci` in `frontend/` before frontend checks. See [Codex evidence](evidence/README.md).
 
-## Reviewed scans
-The web uploader still requires selectable text. For a local reviewed collection, install Poppler (pdftoppm) and run `.venv/bin/python backend/import_review.py`. This optional importer stores question images in SQLite. Keep the database private. The release does not contain any student scans.
-
-In private/review.txt start each exam with @filename.pdf|Session name|2025 then add one row per subquestion such as `1 180 230 10 E Diagram design`. Fields are page, top and bottom at 610 px page width, marks, topic code from TOPICS and a short description. An optional slope follows the page number as in 2:0.029. This format assumes ten 20-mark options. Existing imports are skipped to preserve edits.
+See [Codex evidence](evidence/README.md) for earlier milestones and testing.
 
 ## Questions and study plan
 The Questions tab ranks concepts by distinct papers, then highest marks, latest year and estimated difficulty. A concept in three or more papers is Must study, two is Important and one is Practice. The appearance count includes multiple subquestions in one paper. Paper, topic and year filters recalculate counts. Expand a concept to see individual variants.

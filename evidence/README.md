@@ -37,3 +37,8 @@ Added a visible Home action, browser history and directional View Transitions wi
 
 ## Repository split
 Moved Next.js and browser tests to frontend/ and Python to backend/. Updated the launcher, Render root directory, Vercel configuration location and deployment guide. The new frontend build, four Node tests, one backend test and five local browser tests passed. The hosted browser test also passed using the previously built static export with the relocated API. Model environment unchanged, effort setting unavailable.
+
+## Vercel-only release
+This stage supersedes the earlier two-service setup. Removed the Python API, Render configuration and hosted test server. Added PDF.js with a self-hosted worker, browser-only library operations and a static preview. No changes to priority weights.
+
+From frontend/ the production export completed, node data.test.mjs passed five tests and Playwright passed six against static files. The batch test generated two text PDFs with Chromium, imported them and checked persistence across reload. It observed no non-GET requests or parser API calls. The separate DBMS test verified two questions, a marks correction, duplicate rejection and deletion. An npm ci dry run also resolved the updated lockfile. These are local results. The public deployment was not verified. Codex environment unchanged, effort setting unavailable.

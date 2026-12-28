@@ -1,6 +1,6 @@
 "use client";
 import { flushSync } from "react-dom";
-import { api, hosted } from "./api";
+import { readPapers, editQuestion, deletePaper, addPaper } from "./library";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -74,7 +74,8 @@ export default function Home() {
     window.addEventListener("popstate", restore);
     history.scrollRestoration = "manual";
     let active = true;
-    api()
+    Promise.resolve()
+      .then(readPapers)
       .then((data) => {
         if (!active) return;
         setSaved(data);
@@ -87,13 +88,7 @@ export default function Home() {
           show(route);
         }
       })
-      .catch(() =>
-        setError(
-          hosted
-            ? "Browser storage is unavailable."
-            : "Cannot reach FastAPI. Run the local server.",
-        ),
-      );
+      .catch(() => setError("Browser storage is unavailable."));
     return () => {
       active = false;
       window.removeEventListener("popstate", restore);
@@ -133,7 +128,7 @@ export default function Home() {
     setError("");
     try {
       await fn();
-      const p = await api();
+      const p = readPapers();
       setSaved(p);
       if (!p.length) setSample(true);
     } catch (e) {
@@ -158,12 +153,8 @@ export default function Home() {
       failed = [],
       errors = [];
     for (const entry of files) {
-      const form = new FormData();
-      form.set("subject", subjectName);
-      form.set("file", entry.file);
-      form.set("year", entry.year);
       try {
-        additions.push(await api("", { method: "POST", body: form }));
+        additions.push(await addPaper(entry, subjectName));
       } catch (err) {
         failed.push(entry);
         errors.push(entry.file.name + " — " + err.message);
@@ -188,14 +179,12 @@ export default function Home() {
     e.preventDefault();
     const data = new FormData(e.target);
     change(async () => {
-      await api("/" + papers[q.i].id + "/" + q.index, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic: data.get("topic").trim(),
-          marks: data.get("marks") === "" ? null : Number(data.get("marks")),
-        }),
-      });
+      editQuestion(
+        papers[q.i].id,
+        q.index,
+        data.get("topic").trim(),
+        data.get("marks") === "" ? null : Number(data.get("marks")),
+      );
     });
   }
   const filtered = questions.filter(
@@ -502,12 +491,10 @@ export default function Home() {
                 Choose numbered PDFs with selectable text. Up to 10 MB and 60
                 pages each. Scans need OCR first.
               </p>
-              {hosted && (
-                <p>
-                  PDFs are sent to Render for extraction. Results are saved in
-                  this browser. Avoid uploading sensitive documents.
-                </p>
-              )}
+              <p>
+                PDFs are processed on this device. Results are saved only in
+                this browser.
+              </p>
               <form className="importer" onSubmit={upload}>
                 <label>
                   Subject
@@ -607,7 +594,7 @@ export default function Home() {
                           onClick={() =>
                             confirm("Delete this paper and its questions?") &&
                             change(async () => {
-                              await api("/" + p.id, { method: "DELETE" });
+                              deletePaper(p.id);
                               if (
                                 !sample &&
                                 subject === name &&

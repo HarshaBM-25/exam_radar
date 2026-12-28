@@ -1,2 +1,5 @@
 # Exam Radar
-Keep uploaded papers, extracted text, databases and secrets out of Git. Use synthetic fixtures in tests. Keep analysis local and reproducible. Preserve paper, page and year when editing. Explain scoring changes in README and test small samples, missing marks and ties. Run `.venv/bin/python -m unittest discover -s backend` from the root. In frontend/ run `node data.test.mjs`, `npm run build` and `npx playwright test` before release using the automatically started browser test server. Record real commands, outcomes and observed model settings in evidence/. Never infer reasoning settings from task difficulty.
+
+Keep the frontend deployable as a static Vercel export. Process PDFs in the browser. Never commit student papers, extracted text, local databases or credentials. Use synthetic fixtures for tests. Preserve paper, page and year when editing. Explain scoring changes in README and test small samples, missing marks and ties.
+
+From frontend/ run `node data.test.mjs`, `npm run build` and `npx playwright test` before release. Playwright launches a static preview. Record actual commands, outcomes and observed model settings in evidence/. Never infer reasoning settings from task difficulty.

@@ -67,3 +67,26 @@ test("five priorities per module with weighted time", () => {
     assert.equal(rows[4].title, "q4");
   }
 });
+
+import { parsePage } from "./app/parser.mjs";
+test("PDF text parsing keeps source, multiline prompts, marks and DBMS labels", () => {
+  const qs = parsePage(
+    "Heading\nQ1. Explain ACID\nwith an example (5 marks)\n2) Define BCNF [10]\nQ3 Explain SQL",
+    "2",
+    "Database Management Systems",
+  );
+  assert.deepEqual(
+    qs.map((q) => [q.topic, q.marks]),
+    [
+      ["Transactions", 5],
+      ["Normalization", 10],
+      ["SQL queries", null],
+    ],
+  );
+  assert.match(qs[0].text, /with an example/);
+  assert.equal(
+    parsePage("1. Explain ACID", 2, "Chemistry")[0].topic,
+    "Unsorted",
+  );
+  assert.deepEqual(parsePage("", 1, "Math"), []);
+});
