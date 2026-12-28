@@ -1,49 +1,76 @@
 # Exam Radar
 
-[Open the live app](https://exam-radar-hazel.vercel.app) · [Codex evidence](evidence/README.md)
+**Which questions should I study first if I have five days left?** Exam Radar turns past papers into a topic heatmap, a ranked question list and a revision plan you can export.
 
-Use past questions to choose your first revision session. Try five synthetic DBMS papers from two years, switch the heatmap to Year, open SQL queries, then build a one-day plan and export CSV.
+[**Try the live app**](https://exam-radar-hazel.vercel.app) · [27-second walkthrough](https://github.com/HarshaBM-25/exam_radar/raw/refs/heads/main/evidence/walkthrough.mp4) · [Codex Evidence Pack](evidence/README.md) · [Automated checks](https://github.com/HarshaBM-25/exam_radar/actions/workflows/verify.yml)
 
-![Exam Radar landing page](evidence/landing-1280.png)
+![Exam Radar landing page with upload and demo options](evidence/landing-1280.png)
 
-## One-minute walkthrough
-1. Click **Try live demo** for the synthetic DBMS dashboard. No files or sign-in needed.
-2. Switch Paper to Year, select a populated cell and expand a concept.
-3. Open Study plan and export CSV. Click the Exam Radar logo to return home.
-4. Choose **Upload papers**, enter a subject, select one or more text or scanned PDFs and check each year. Use **My subjects** to return to saved work.
+## Why count papers separately?
 
-![Exam Radar dashboard](evidence/dashboard-1280.png)
+A student may have five sittings from just two years. Three questions in a single sitting and one question in each of three sittings both produce three appearances. Only the second pattern shows repetition across exams. Exam Radar preserves both counts, links each prompt to its paper and page, and lets the student correct extraction errors before planning.
 
-## Deployment
+## Try it in one minute
 
-Exam Radar runs entirely in the browser. Deploy [frontend/](frontend/) as a static site on Vercel. See [deployment instructions](DEPLOY.md). No server, API key or external database is needed.
+1. Choose **Try live demo**. The sample has 49 questions from five synthetic DBMS papers.
+2. Switch the heatmap from **Paper** to **Year**. SQL queries has six appearances in 2024 and five in 2025. Open the 2024 cell, then a question, to see where it came from.
+3. Open **Study plan** and set **Minutes per day** to 60. Select Day 3, then **Export CSV**. Compare with the [example export](evidence/samples/demo-plan.csv). Each of the five days adds up to one hour.
+4. To try extraction, download the [2024 text PDF](evidence/samples/dbms-2024-text.pdf) and [2025 scanned PDF](evidence/samples/dbms-2025-scan.pdf). Choose **Upload papers**, enter **DBMS**, select both and set the years. The [test guide](evidence/validation.md) shows what to check.
 
-## Run locally
-Use Node 22.13+ or 24. Run `./run.sh` from the repository root and visit http://127.0.0.1:8000. The first run from a Git checkout installs dependencies and builds the site. For development, run `npm ci` and `npm run dev` from frontend/.
+![Five sittings compared by topic, with priorities and marks-based scores](evidence/dashboard-1280.png)
 
-Upload each sitting as a separate PDF. PDF.js reads selectable text. If no questions are found on a scanned page, Tesseract.js reads the image locally. Review topic labels and marks in Questions. My subjects manages saved papers. Results persist in this browser for this site only. Clearing site storage deletes the library. The original files are not stored.
+## How the scores work
 
-## How ranking works
-Paper coverage counts a topic once per paper even if several questions mention it. The heatmap counts each question. Scores round 40 × paper coverage + 35 × topic marks / largest labeled topic total + 25 × latest-year paper coverage. Coverage ranges from zero to one. Missing marks contribute zero. When all labeled totals are zero, divide the remaining weighted sum by 0.65. Ties sort alphabetically. Unsorted questions stay outside the study plan.
+**Topic priority** uses three signals. Coverage is the fraction of all papers containing the topic. Marks are the topic's total divided by the highest labeled topic total. Recency is coverage within the latest year.
 
-## Limits
-Use numbered lines such as Q1. Explain ACID [5]. English OCR works best on clear, upright printed pages. Some ruled papers support separate question and marks cells. Blurry or handwritten scans, formulas, skewed grids, subparts and page breaks may produce errors or missed questions. Check the warning for missing pages. Open a question and select **Review OCR text, topic and marks** to correct the results before planning. Use **Remove incorrect detection** to discard spurious rows. Each file represents one exam, so split combined papers first. One keyword-based DBMS topic per question. Other subjects need manual labels. Incorrect boundaries require fixing the source and re-uploading. These scores describe the sample only.
+```text
+score = round(40 × coverage + 35 × relative marks + 25 × recency)
+```
 
-## Verify
-From frontend/ with dependencies installed, run
+In the demo, **Normalization scores 73**. It appears in four of five papers, earns 65 of the leading topic's 80 marks and appears in one of two latest-year sittings. The calculation is `round(40 × 4/5 + 35 × 65/80 + 25 × 1/2)`. Missing marks count as zero. If no labeled topic has marks, the two remaining weights scale to 100. Ties sort alphabetically.
+
+**Question priority** uses distinct papers first, then the highest marks, latest year and estimated difficulty. A repeated prompt in at least three papers is *Must study*, two is *Important* and one is *Practice*. The counts reflect the active filters. Uploaded prompts are grouped within a module after normalizing whitespace and case. Reworded questions can remain separate.
+
+**The planner** takes up to five ranked groups per module and skips unlabeled groups. Each selected task gets at least a minute. Remaining time within a day is weighted by estimated difficulty plus the paper count capped at three. Spare days revisit selected groups. [See the implementation](frontend/app/data.mjs).
+
+## Architecture and privacy
+
+```mermaid
+flowchart LR
+    A[PDF selected in browser] --> B[PDF.js]
+    B -->|Selectable text| C[Question parser]
+    B -->|Scan without parsed questions| D[English OCR worker]
+    D --> C
+    C --> E[Review text, topics and marks]
+    E --> F[(Browser storage)]
+    F --> G[Heatmap and ranked questions]
+    H[Synthetic demo] --> G
+    G --> I[Study plan and CSV]
+```
+
+Vercel serves a static Next.js export. The browser downloads the OCR engine and language data when needed. Documents stay on the device. Extracted records remain in that browser's site storage until removed or cleared. There is no sign-in, server database or API key. [Deployment guide](DEPLOY.md)
+
+## Limits worth checking
+
+- Use one sitting per PDF, up to 10 MB and 60 pages. Numbered prompts such as `Q1. Explain ACID [5]` work best. Set each year explicitly.
+- English OCR may split questions, read headings as questions or misread marks. Three real sittings produced 90 detected entries against 84 reviewed questions. [Validation and corrections](evidence/validation.md)
+- DBMS topics and modules use a small dictionary. Other subjects need manual labels. Difficulty is estimated from verbs. Scores describe the supplied sample and do not predict the next exam.
+
+## Run and verify
+
+Use Node.js 22.13+ or 24. On Linux or macOS run `./run.sh` at the repository root and open http://127.0.0.1:8000. To build and test from a checkout, run the following.
 
 ```sh
+cd frontend
+npm ci
 node data.test.mjs
 npm run build
 npx playwright install chromium
 npx playwright test
 ```
 
-See [Codex evidence](evidence/README.md) for earlier milestones and testing.
+For development, use `npm run dev` inside `frontend/`. The [GitHub workflow](.github/workflows/verify.yml) repeats the production build and tests and saves a Playwright report.
 
-## Questions and study plan
-The Questions tab ranks concepts by distinct papers, then highest marks, latest year and estimated difficulty. A concept in three or more papers is Must study, two is Important and one is Practice. The appearance count includes multiple subquestions in one paper. Paper, topic and year filters recalculate counts. Expand a concept to see individual variants.
+## Workshop submission
 
-Reviewed local records may include module, concept, prompt, studyTitle and level (1–3). The student collection uses manually summarized prompts with original image rows for exact tables and wording. Generic uploads fall back to normalized matching text, a DBMS topic-to-module lookup and estimated difficulty from question verbs. Unmapped topics appear in Other. Private annotations are excluded from the public demo.
-
-The plan takes up to five concepts per module. Day slots follow module order. Extra days revisit selected concepts. Time is weighted by estimated difficulty plus distinct paper count capped at three. CSV includes each study prompt, priority, recurrence, difficulty and allocated minutes.
+[Rubric and stages](evidence/README.md) · [Model and effort records](evidence/models.md) · [Agent instructions](AGENTS.md) · [Commit history](https://github.com/HarshaBM-25/exam_radar/commits/main/)

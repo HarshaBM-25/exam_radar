@@ -1,60 +1,41 @@
 # Codex Evidence Pack
 
-This is a stage summary for one Codex session. The environment identifies the assistant as GPT-6-based Codex. The exact model variant and reasoning-effort setting were unavailable for every stage. No model switches or effort changes were verified. No model runs inside the app.
+**Exam Radar · GFG × OpenAI workshop**
 
-| Stage | Codex work and cost decision | Evidence |
-|---|---|---|
-| Discovery | Inspected workspace. Isolated project from unrelated parent Git history. Scoped to two years and several sittings. | 6947ef3, brief.md, AGENTS.md |
-| Backend | Used deterministic local extraction to avoid per-paper inference cost. Wrote synthetic PDF integration test. | 247d2f7, server.py, test_server.py |
-| Interface and logic | Separated scoring and scheduling from rendering. Used arithmetic tests for repeated sittings and time budgets. | 64ea1f3, app/data.mjs, data.test.mjs |
-| Debugging | Traced a stalled sandbox test to the async client wait. Repeated outside sandbox. Switched slow frontend installation to cached Next 16.3.4. | requirements.txt, package-lock.json |
-| Verification | Built static export and ran Playwright against temporary FastAPI and SQLite with headless Brave. Inspected desktop screenshot. | browser.spec.js, dashboard-1280.png, dashboard-375.png |
-| Release | Packaged static UI with Python launcher. Excluded student data. | run.sh, README.md |
+[Live application](https://exam-radar-hazel.vercel.app) · [Captioned walkthrough](walkthrough.mp4) · [Model record](models.md) · [Verified GitHub run](https://github.com/HarshaBM-25/exam_radar/actions/runs/52213494898) · [Source history](https://github.com/HarshaBM-25/exam_radar/commits/main/)
 
-## Observed results
-- Python unittest passed 1 integration test covering invalid input, duplicate PDF, two pages, correction persistence and deletion. TestClient warned about the httpx adapter being deprecated.
-- Node passed 2 tests covering scores, missing marks, ties, time budgets and unclassified topics.
-- Next.js 16.3.4 webpack export completed. Playwright passed 2 tests in 4.9 seconds with 1280 and 375 px viewports. The browser checks used demo data and verified the CSV filename. Upload was exercised at API level.
+The student had only two years of papers. The first parser found no selectable text in any of the four supplied PDFs. That failure changed the project twice. A manual review established a reference set, then the Vercel release added English OCR with editable results.
 
-## Retrospective
-The two-year constraint made per-sitting evidence more useful than long-term trends. The largest remaining uncertainty is real PDF layout. For each provided paper, compare detected and actual question counts, matched marks and correct topic suggestions before correction. Record only aggregate results here. No student papers were available for this run. Attach any original session exports showing model and effort settings separately after checking for private data.
+## Where to check each criterion
 
-## Real-paper validation follow-up
-Same Codex environment, effort setting unavailable. Four scanned PDFs yielded zero text pages via pdftotext. Page inspection revealed a bundled winter sitting and repeated practice sections. Local Tesseract OCR lost marks and table structure. Manually reviewed row boundaries, labels and marks replaced OCR guesses. This measures reviewed ingestion, not automated classification accuracy.
+| Workshop criterion | Weight | Inspect |
+| --- | ---: | --- |
+| Lifecycle coverage and depth | 30 | [Original brief](https://github.com/HarshaBM-25/exam_radar/blob/6947ef3/evidence/brief.md), [acceptance checks](brief.md), staged history below and [retrospective](validation.md#what-remains) |
+| Codex capability use and fit | 25 | [AGENTS.md](../AGENTS.md), workspace isolation, terminal diagnostics, scan inspection, implementation, browser testing and release checks below |
+| Model and reasoning-effort discipline | 20 | [Stage mapping and limitations](models.md) and [17 recorded turn settings](model-settings.csv) |
+| Working result and engineering craft | 15 | [Live demo](https://exam-radar-hazel.vercel.app), [sample inputs and results](validation.md), [unit tests](../frontend/data.test.mjs), [browser tests](../frontend/browser.spec.js), [CI](../.github/workflows/verify.yml) |
+| Problem worth solving and originality | 10 | [Student problem](brief.md), [worked score](../README.md#how-the-scores-work) and [comparison against three exam sittings](validation.md#real-paper-comparison) |
 
-Three exam sessions produced 28, 30 and 26 subquestions. Each passed the ten-option check at 20 marks per option. Winter grouped by ending year. Model papers excluded. Fixed skew on one page after inspecting a clipped row. Production build, Python test, two Node checks and both Playwright viewport checks passed again. A separate local browser run saw 3 sessions, 9 topics and decoded 84 question images. No original papers, annotations or database in the release.
+## Development record
 
-## Usability iteration
-Feedback on excessive scrolling led to six concept rows per page and on-demand sources. The previous rotating topic list became a module-based schedule. Private review of 84 question summaries produced 51 concept groups. Browser checks at 375 and 1280 pixels verified five days with five tasks and 90 minutes each, plus opening a source scan. Four Node tests cover grouping, priority selection, scores and time budgets. Same Codex environment, effort setting unavailable.
+These are summaries of the student's requests and Codex's actions. Links to earlier commits preserve the architecture that existed at each step. The current application uses only the browser.
 
-## Presentation and onboarding
-The landing illustration uses the demo heatmap data, CSS motion and pointer tilt with a reduced-motion fallback. Separate entry points support a read-only demo or a subject-specific upload. Existing reviewed DBMS records keep their original IDs.
+| Stage and student request | What Codex did | Evidence and outcome |
+| --- | --- | --- |
+| 1. Start systematically with four or five papers and no paid key | Inspected Git before writing code. Created a separate repository to avoid an unrelated parent history. Defined five acceptance checks and data-handling rules. | [Discovery](https://github.com/HarshaBM-25/exam_radar/commit/6947ef3) |
+| 2. Build the first working version | Implemented numbered-question extraction, a local SQLite library, topic ranking and a study budget. Generated a two-page synthetic PDF for the API test. | [Parser](https://github.com/HarshaBM-25/exam_radar/commit/247d2f7) · [UI and scoring](https://github.com/HarshaBM-25/exam_radar/commit/64ea1f3) · [first release](https://github.com/HarshaBM-25/exam_radar/commit/d814dbc) |
+| 3. Check real DBMS papers | Ran PDF text extraction and inspected page previews. Found two model papers duplicated in a combined file and a second exam inside it. Separated real sittings and manually checked subquestions and marks. | [Review importer](https://github.com/HarshaBM-25/exam_radar/commit/ea10bfd) · 84 reviewed subquestions across three sittings |
+| 4. Reduce scrolling and plan by difficulty | Converted feedback into a six-row question view, repeat counts, difficulty estimates and up to five priorities per module. Verified the daily budget. | [Planning revision](https://github.com/HarshaBM-25/exam_radar/commit/849b37d) · the private review produced 51 manually grouped concepts |
+| 5. Give judges an immediate demo | Built the animated preview from the demo data and tested at 375 and 1280 pixels. The first phone run measured 386 pixels of content at 375 pixels. Clipping the radar sweep fixed the overflow. | [Onboarding](https://github.com/HarshaBM-25/exam_radar/commit/acc8cec) · [phone screenshot](landing-375.png) |
+| 6. Rehearse deployment and improve navigation | Exercised Home, Back and Forward with normal and reduced motion. Tested two isolated browsers against a temporary two-service setup. | [Navigation and hosting rehearsal](https://github.com/HarshaBM-25/exam_radar/commit/487b51c) · [repository split](https://github.com/HarshaBM-25/exam_radar/commit/4dc603c) |
+| 7. Simplify to Vercel only | Replaced server extraction with PDF.js, removed the API and tested upload, duplicate rejection, editing, reload and removal against static files. | [Static conversion](https://github.com/HarshaBM-25/exam_radar/commit/d4cb133) · [current library code](../frontend/app/library.js) |
+| 8. Support scans | Bundled the English OCR worker. Compared detected rows to the private review, filtered short headers and footers, and added text correction and removal. | [OCR release](https://github.com/HarshaBM-25/exam_radar/commit/8d82bd8) · [measured results](validation.md) |
+| 9. Audit the submission | Recovered model settings from local metadata, checked the exported CSV contents, and automated a clean build and browser suite. Recorded a walkthrough and tested both synthetic PDFs on the public site. | [CI change](https://github.com/HarshaBM-25/exam_radar/commit/7a0e70e) · [run and browser report](https://github.com/HarshaBM-25/exam_radar/actions/runs/52213494898) |
 
-A first build caught an unclosed JSX expression. The first mobile run measured 386 px of content in a 375 px viewport. Clipping the rotating beam to its orbit resolved the overflow. After rebuilding, Python unittest passed 1 test, Node passed 4, and Playwright passed 3 in 14.8 seconds including a synthetic two-file import, subject persistence after reload, and demo export at both widths. Screenshots are from the isolated browser test library. Codex runtime unchanged, effort setting unavailable.
+## Model and effort correction
 
-## Navigation and deployment rehearsal
-Added a visible Home action, browser history and directional View Transitions with a reduced-motion path. Split hosted processing from local SQLite. Built both frontend variants in separate directories. Ran Python unittest (1 pass), Node (4 passes), browser.spec.js (5 passes including both history modes), and hosted.spec.js (1 pass). The hosted check used static HTTP on port 8126 and FastAPI on 8127. It checked /health, absence of the local library API, synthetic upload, reload and a clean second browser. No public deployment was verified. Same model environment, effort setting unavailable.
+The original notes said the exact model and effort could not be confirmed. The later audit located the session metadata. The [filtered CSV](model-settings.csv) records `gpt-6.3-astra` throughout, with 16 low-effort turns and one high-effort final review. [Read how the settings were verified](models.md).
 
-## Repository split
-Moved Next.js and browser tests to frontend/ and Python to backend/. Updated the launcher, Render root directory, Vercel configuration location and deployment guide. The new frontend build, four Node tests, one backend test and five local browser tests passed. The hosted browser test also passed using the previously built static export with the relocated API. Model environment unchanged, effort setting unavailable.
+## What is included
 
-## Vercel-only release
-This stage supersedes the earlier two-service setup. Removed the Python API, Render configuration and hosted test server. Added PDF.js with a self-hosted worker, browser-only library operations and a static preview. No changes to priority weights.
-
-From frontend/ the production export completed, node data.test.mjs passed five tests and Playwright passed six against static files. The batch test generated two text PDFs with Chromium, imported them and checked persistence across reload. It observed no non-GET requests or parser API calls. The separate DBMS test verified two questions, a marks correction, duplicate rejection and deletion. An npm ci dry run also resolved the updated lockfile. These are local results. The public deployment was not verified. Codex environment unchanged, effort setting unavailable.
-
-## English OCR and final validation
-
-Used Codex to inspect the original PDF layout, build an on-device English OCR fallback, compare extracted records with the private review and test a production export using Playwright. Model environment unchanged, exact reasoning effort unavailable. The browser downloads OCR assets only for pages needing recognition. No external OCR service or API key is involved.
-
-The initial run on the 2025 scan read a module header and page footer as questions. Added checks for grading-column dividers and short header/footer text. Tested the separated sittings on loopback with external requests blocked.
-
-| Sitting | Reviewed questions | OCR entries | Entries with detected marks |
-| --- | ---: | ---: | ---: |
-| Jun/Jul 2024 | 28 | 32 | 20 |
-| Dec 2024/Jan 2025 | 30 | 32 | 24 |
-| Jun/Jul 2025 | 26 | 26 | 25 |
-
-Counts measure extraction volume only. On the 2025 paper, 24 of 26 marks matched the manually recorded scores in order. The other scans included spurious or split rows. Review detected text and marks, remove stray rows and check missing questions before using rankings. The original scans and recognized text remain outside the repository.
-
-Final local checks passed. The static build completed, Node passed six tests and Playwright passed seven in 33 seconds. A synthetic image-only PDF exercised OCR, correction, reload and removal with no upload requests.
+The PDFs in [samples](samples/) are synthetic. The [recording](walkthrough.mp4) shows the built-in demo, and [its actual export](samples/demo-plan.csv) uses 60 minutes per day. The current public build has no private collection, API key or server database. The [earlier development notes](https://github.com/HarshaBM-25/exam_radar/blob/8d82bd8/evidence/README.md) retain the chronological record of the prototypes.
