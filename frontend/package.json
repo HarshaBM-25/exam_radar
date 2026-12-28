@@ -3,14 +3,18 @@
   "private": true,
   "scripts": {
     "build": "next build --webpack",
-    "dev": "next dev"
+    "dev": "next dev",
+    "prebuild": "node prepare-ocr.mjs",
+    "predev": "node prepare-ocr.mjs"
   },
   "dependencies": {
     "@playwright/test": "^1.66.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^1.39.0",
     "next": "^16.3.4",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "tesseract.js": "^7.0.0"
   }
 }

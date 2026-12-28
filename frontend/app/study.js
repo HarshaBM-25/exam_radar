@@ -41,6 +41,7 @@ export default function Study({
   papers,
   sample,
   save,
+  remove,
   busy,
   filters,
   error,
@@ -277,8 +278,21 @@ export default function Study({
               )}
               {!sample && (
                 <details>
-                  <summary>Edit topic or marks</summary>
+                  <summary>
+                    {q.ocr
+                      ? "Review OCR text, topic and marks"
+                      : "Edit topic or marks"}
+                  </summary>
                   <form className="controls" onSubmit={(e) => save(e, q)}>
+                    {q.ocr && (
+                      <textarea
+                        aria-label="Question text"
+                        name="text"
+                        rows={4}
+                        required
+                        defaultValue={q.text}
+                      />
+                    )}
                     <input
                       aria-label="Topic"
                       required
@@ -298,6 +312,24 @@ export default function Study({
                       Save
                     </button>
                   </form>
+                  {q.ocr && papers[q.i].questions.length > 1 && (
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Remove this detected question from the paper?",
+                          )
+                        ) {
+                          setSelected(null);
+                          remove(q);
+                        }
+                      }}
+                    >
+                      Remove incorrect detection
+                    </button>
+                  )}
                 </details>
               )}
             </article>

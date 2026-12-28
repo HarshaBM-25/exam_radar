@@ -1,5 +1,7 @@
 # Exam Radar
 
+[Open the live app](https://exam-radar-hazel.vercel.app) · [Codex evidence](evidence/README.md)
+
 Use past questions to choose your first revision session. Try five synthetic DBMS papers from two years, switch the heatmap to Year, open SQL queries, then build a one-day plan and export CSV.
 
 ![Exam Radar landing page](evidence/landing-1280.png)
@@ -8,7 +10,7 @@ Use past questions to choose your first revision session. Try five synthetic DBM
 1. Click **Try live demo** for the synthetic DBMS dashboard. No files or sign-in needed.
 2. Switch Paper to Year, select a populated cell and expand a concept.
 3. Open Study plan and export CSV. Click the Exam Radar logo to return home.
-4. Choose **Upload papers**, enter a subject, select one or more numbered text PDFs and check each year. Use **My subjects** to return to saved work.
+4. Choose **Upload papers**, enter a subject, select one or more text or scanned PDFs and check each year. Use **My subjects** to return to saved work.
 
 ![Exam Radar dashboard](evidence/dashboard-1280.png)
 
@@ -19,13 +21,13 @@ Exam Radar runs entirely in the browser. Deploy [frontend/](frontend/) as a stat
 ## Run locally
 Use Node 22.13+ or 24. Run `./run.sh` from the repository root and visit http://127.0.0.1:8000. The first run from a Git checkout installs dependencies and builds the site. For development, run `npm ci` and `npm run dev` from frontend/.
 
-Upload each sitting as a separate PDF. PDF.js extracts selectable text and identifies numbered questions on your device. Review topic labels and marks in Questions. My subjects manages saved papers. Results persist in this browser for this site only. Clearing site storage deletes the library. The original files are not stored.
+Upload each sitting as a separate PDF. PDF.js reads selectable text. If no questions are found on a scanned page, Tesseract.js reads the image locally. Review topic labels and marks in Questions. My subjects manages saved papers. Results persist in this browser for this site only. Clearing site storage deletes the library. The original files are not stored.
 
 ## How ranking works
 Paper coverage counts a topic once per paper even if several questions mention it. The heatmap counts each question. Scores round 40 × paper coverage + 35 × topic marks / largest labeled topic total + 25 × latest-year paper coverage. Coverage ranges from zero to one. Missing marks contribute zero. When all labeled totals are zero, divide the remaining weighted sum by 0.65. Ties sort alphabetically. Unsorted questions stay outside the study plan.
 
 ## Limits
-Use selectable text with numbered lines such as Q1. Explain ACID [5]. Marks should end the question. Scans, columns, subparts, optional sections and page continuations may need preprocessing. One keyword-based DBMS topic per question. Other subjects need manual labels. Incorrect boundaries require fixing the source and re-uploading. These scores describe the sample only.
+Use numbered lines such as Q1. Explain ACID [5]. English OCR works best on clear, upright printed pages. Some ruled papers support separate question and marks cells. Blurry or handwritten scans, formulas, skewed grids, subparts and page breaks may produce errors or missed questions. Check the warning for missing pages. Open a question and select **Review OCR text, topic and marks** to correct the results before planning. Use **Remove incorrect detection** to discard spurious rows. Each file represents one exam, so split combined papers first. One keyword-based DBMS topic per question. Other subjects need manual labels. Incorrect boundaries require fixing the source and re-uploading. These scores describe the sample only.
 
 ## Verify
 From frontend/ with dependencies installed, run

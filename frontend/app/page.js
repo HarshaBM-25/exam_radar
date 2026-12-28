@@ -1,6 +1,12 @@
 "use client";
 import { flushSync } from "react-dom";
-import { readPapers, editQuestion, deletePaper, addPaper } from "./library";
+import {
+  removeDetection,
+  readPapers,
+  editQuestion,
+  deletePaper,
+  addPaper,
+} from "./library";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -48,6 +54,7 @@ export default function Home() {
     [filter, setFilter] = useState(blank),
     [modal, setModal] = useState(""),
     [error, setError] = useState(""),
+    [progress, setProgress] = useState(""),
     [busy, setBusy] = useState(false);
   const subjects = [...new Set(saved.map(subjectOf))];
   const papers = sample ? demo : saved.filter((p) => subjectOf(p) === subject);
@@ -154,7 +161,10 @@ export default function Home() {
       errors = [];
     for (const entry of files) {
       try {
-        additions.push(await addPaper(entry, subjectName));
+        setProgress("Reading " + entry.file.name);
+        additions.push(
+          await addPaper(entry, subjectName, (msg) => setProgress(msg)),
+        );
       } catch (err) {
         failed.push(entry);
         errors.push(entry.file.name + " — " + err.message);
@@ -184,6 +194,7 @@ export default function Home() {
         q.index,
         data.get("topic").trim(),
         data.get("marks") === "" ? null : Number(data.get("marks")),
+        data.get("text"),
       );
     });
   }
@@ -260,6 +271,21 @@ export default function Home() {
                 {sample ? "My subjects" : "View demo"}
               </button>
             </div>
+            {papers.some((p) => p.scannedPages?.length > 0) && (
+              <p className="scan-note">
+                Scans read with English OCR. Check text, topics and marks in
+                Questions.{" "}
+                {papers
+                  .filter((p) => p.missing?.length)
+                  .map(
+                    (p) =>
+                      p.name +
+                      " — no questions found on pages " +
+                      p.missing.join(", "),
+                  )
+                  .join(" · ")}
+              </p>
+            )}
             {error && !modal && <p role="alert">{error}</p>}
             {tab === 0 ? (
               <>
@@ -431,6 +457,9 @@ export default function Home() {
                 papers={papers}
                 busy={busy}
                 error={error}
+                remove={(q) =>
+                  change(() => removeDetection(papers[q.i].id, q.index))
+                }
                 save={save}
                 sample={sample}
                 filters={
@@ -488,8 +517,8 @@ export default function Home() {
           {modal === "Upload papers" ? (
             <>
               <p>
-                Choose numbered PDFs with selectable text. Up to 10 MB and 60
-                pages each. Scans need OCR first.
+                Choose numbered PDFs or scanned exam papers. English OCR runs
+                automatically on scans. Up to 10 MB and 60 pages each.
               </p>
               <p>
                 PDFs are processed on this device. Results are saved only in
@@ -557,6 +586,11 @@ export default function Home() {
                   suggested automatically. For other subjects, assign topics in
                   Questions before planning.
                 </p>
+                {busy && (
+                  <p role="status" aria-live="polite">
+                    {progress}
+                  </p>
+                )}
                 <button disabled={busy || !files.length} className="primary">
                   {busy ? "Analyzing…" : "Analyze papers"}
                 </button>

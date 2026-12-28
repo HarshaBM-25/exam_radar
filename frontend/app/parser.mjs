@@ -1,16 +1,24 @@
+import { scan, startOCR } from "./ocr.mjs";
 const dbms = "Database Management Systems";
 const rules = [
+  ["NoSQL", /\b(nosql|mongodb|neo4j|cap theorem)/i],
+  ["Concurrency control", /\b(locking|concurren|deadlock|serializ)/i],
+  ["Relational algebra", /relational algebra|projection|cartesian product/i],
+  [
+    "DBMS fundamentals",
+    /schema architecture|database approach|database independence|components? of dbms/i,
+  ],
+  [
+    "Relational model",
+    /relational model|integrity constraints|characteristics of relations/i,
+  ],
   [
     "Normalization",
     /\b(normaliz|normalis|bcnf|[12345]nf|functional dependen)/i,
   ],
-  ["Transactions", /\b(transaction|acid\b|serializ|deadlock)/i],
+  ["Transactions", /\b(transaction|acid\b)/i],
   ["ER model", /\b(entity|er diagram|er model|cardinality)/i],
   ["Indexing", /\b(index|b[- ]tree|b\+ tree|hashing)/i],
-  [
-    "Relational algebra",
-    /\b(relational algebra|projection|cartesian product)/i,
-  ],
   ["Database security", /\b(privilege|access control|authorization)/i],
   ["File organization", /\b(file organization|sequential file)/i],
   ["SQL queries", /\b(sql\b|join|select\b|subquery)/i],
@@ -39,7 +47,7 @@ export function parsePage(text, page, subject) {
     });
 }
 
-export async function extract({ file, year }, name) {
+export async function extract({ file, year }, name, progress = () => {}) {
   if (file.size > 10000000) throw Error("Choose a PDF under 10 MB.");
   const data = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...data.slice(0, 4)) !== "%PDF")
@@ -58,6 +66,10 @@ export async function extract({ file, year }, name) {
   ).toString();
   const task = pdfjs.getDocument({ data, isEvalSupported: false });
   const questions = [];
+  let worker,
+    readingScan = false;
+  const scannedPages = [],
+    missing = [];
   try {
     const pdf = await task.promise;
     if (pdf.numPages > 60)
@@ -78,18 +90,61 @@ export async function extract({ file, year }, name) {
         text += item.str + (item.hasEOL ? "\n" : "");
         y = top;
       }
-      questions.push(...parsePage(text, i, subject));
+      let found = parsePage(text, i, subject);
+      if (
+        !found.length &&
+        (text.trim().length < 100 ||
+          (await page.getOperatorList()).fnArray.includes(
+            pdfjs.OPS.paintImageXObject,
+          ))
+      ) {
+        readingScan = true;
+        const label = "OCR · Page " + i + " of " + pdf.numPages;
+        progress(label + " · " + (worker ? "Reading" : "Loading English"));
+        worker ??= await startOCR();
+        scannedPages.push(i);
+        const result = await scan(page, worker, (n, total) =>
+          progress(label + " · Row " + n + " of " + total),
+        );
+        found = result.results
+          ? result.results.map((q) => ({
+              ...q,
+              page: i,
+              topic:
+                subject === dbms
+                  ? rules.find(([, re]) => re.test(q.text))?.[0] || "Unsorted"
+                  : "Unsorted",
+            }))
+          : parsePage(result.text, i, subject);
+        found.forEach((q) => (q.ocr = true));
+        readingScan = false;
+      }
+      if (!found.length) missing.push(i);
+      questions.push(...found);
       page.cleanup();
     }
   } catch (error) {
+    if (readingScan)
+      throw Error(
+        "OCR could not read this page. Check your connection and try a smaller PDF.",
+      );
     if (error instanceof RangeError) throw error;
     throw Error("Cannot read this PDF. Check for encryption or corruption.");
   } finally {
+    await worker?.terminate();
     await task.destroy();
   }
   if (!questions.length)
     throw Error(
-      "No numbered questions found. Use a selectable-text PDF or run OCR first.",
+      "No questions detected. Try a clearer, upright English scan with numbered questions.",
     );
-  return { id, subject, year: Number(year), name: file.name, questions };
+  return {
+    id,
+    subject,
+    year: Number(year),
+    name: file.name,
+    questions,
+    scannedPages,
+    missing,
+  };
 }

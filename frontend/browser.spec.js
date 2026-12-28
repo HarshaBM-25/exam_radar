@@ -140,3 +140,62 @@ test("local DBMS records support edits, duplicate rejection and removal", async 
     ),
   ).toEqual([]);
 });
+test("English image-only exam uses on-device OCR and supports corrections", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const requests = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().startsWith("https:"))
+      requests.push(r.url());
+  });
+  await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1400;
+    c.height = 700;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#000";
+    ctx.font = "48px Arial";
+    ctx.fillText("Q1. Explain database transactions.", 60, 160);
+    ctx.fillText("Q2. Describe normalization.", 60, 300);
+    const img = new Image();
+    img.src = c.toDataURL();
+    img.style.width = "700px";
+    document.body.appendChild(img);
+    return img.decode();
+  });
+  const file = {
+    name: "scan.pdf",
+    mimeType: "application/pdf",
+    buffer: await page.pdf(),
+  };
+  await page.goto("/");
+  await page.getByRole("button", { name: "Upload papers" }).click();
+  await page.locator("input[name=subject]").fill("DBMS");
+  await page.locator("input[type=file]").setInputFiles(file);
+  await page.getByText("Analyze papers").click();
+  await expect(page.locator(".scan-note")).toBeVisible({ timeout: 60000 });
+  await page.locator(".tabs button").nth(1).click();
+  await expect(page.locator(".question")).toHaveCount(2);
+  await page.locator(".question").first().click();
+  await page.getByText("Review OCR text, topic and marks").click();
+  await page.getByLabel("Question text").fill("Explain ACID with examples.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.reload();
+  await expect(
+    page
+      .locator(".question")
+      .filter({ hasText: "Explain ACID with examples." }),
+  ).toHaveCount(1);
+  await page
+    .locator(".question")
+    .filter({ hasText: "Explain ACID with examples." })
+    .click();
+  await page.getByText("Review OCR text, topic and marks").click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Remove incorrect detection").click();
+  await expect(page.locator(".question")).toHaveCount(1);
+  expect(requests).toEqual([]);
+});

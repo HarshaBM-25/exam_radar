@@ -10,22 +10,32 @@ function store(papers) {
     );
   }
 }
-export async function addPaper(entry, subject) {
-  const paper = await extract(entry, subject);
+export async function addPaper(entry, subject, progress) {
+  const paper = await extract(entry, subject, progress);
   const papers = readPapers();
   if (papers.some((p) => p.id === paper.id))
     throw Error("This paper is already in your library.");
   store([...papers, paper]);
   return paper;
 }
-export function editQuestion(id, index, topic, marks) {
+export function editQuestion(id, index, topic, marks, text) {
   if (!topic) throw Error("Enter a topic.");
   const papers = readPapers();
   const question = papers.find((p) => p.id === id)?.questions[index];
   if (!question) throw Error("This question is no longer available.");
   Object.assign(question, { topic, marks });
+  if (question.ocr && text?.trim()) question.text = text.trim();
   store(papers);
 }
 export function deletePaper(id) {
   store(readPapers().filter((p) => p.id !== id));
+}
+
+export function removeDetection(id, index) {
+  const papers = readPapers();
+  const paper = papers.find((p) => p.id === id);
+  if (!paper?.questions[index]?.ocr || paper.questions.length === 1)
+    throw Error("Manage the paper from My subjects.");
+  paper.questions.splice(index, 1);
+  store(papers);
 }

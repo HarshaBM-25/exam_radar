@@ -90,3 +90,20 @@ test("PDF text parsing keeps source, multiline prompts, marks and DBMS labels", 
   );
   assert.deepEqual(parsePage("", 1, "Math"), []);
 });
+import { grid } from "./app/grid.mjs";
+test("locate question and marks columns without treating a blank sheet as a grid", () => {
+  const pixels = new Uint8Array(600 * 800).fill(255);
+  assert.equal(grid(pixels).rows.length, 0);
+  for (const col of [35, 69, 96, 470, 490, 520, 555])
+    for (let y = 200; y < 600; y++) pixels[y * 600 + col] = 0;
+  for (let row = 200; row <= 600; row += 40)
+    pixels.fill(0, row * 600 + 35, row * 600 + 555);
+  const { rows, left, right, marks } = grid(pixels);
+  assert.equal(rows.length, 11);
+  for (const [edge, x] of [
+    [left, 96],
+    [right, 470],
+    [marks, 490],
+  ])
+    assert.ok(Math.abs(edge.n - x) <= 1);
+});

@@ -42,3 +42,19 @@ Moved Next.js and browser tests to frontend/ and Python to backend/. Updated the
 This stage supersedes the earlier two-service setup. Removed the Python API, Render configuration and hosted test server. Added PDF.js with a self-hosted worker, browser-only library operations and a static preview. No changes to priority weights.
 
 From frontend/ the production export completed, node data.test.mjs passed five tests and Playwright passed six against static files. The batch test generated two text PDFs with Chromium, imported them and checked persistence across reload. It observed no non-GET requests or parser API calls. The separate DBMS test verified two questions, a marks correction, duplicate rejection and deletion. An npm ci dry run also resolved the updated lockfile. These are local results. The public deployment was not verified. Codex environment unchanged, effort setting unavailable.
+
+## English OCR and final validation
+
+Used Codex to inspect the original PDF layout, build an on-device English OCR fallback, compare extracted records with the private review and test a production export using Playwright. Model environment unchanged, exact reasoning effort unavailable. The browser downloads OCR assets only for pages needing recognition. No external OCR service or API key is involved.
+
+The initial run on the 2025 scan read a module header and page footer as questions. Added checks for grading-column dividers and short header/footer text. Tested the separated sittings on loopback with external requests blocked.
+
+| Sitting | Reviewed questions | OCR entries | Entries with detected marks |
+| --- | ---: | ---: | ---: |
+| Jun/Jul 2024 | 28 | 32 | 20 |
+| Dec 2024/Jan 2025 | 30 | 32 | 24 |
+| Jun/Jul 2025 | 26 | 26 | 25 |
+
+Counts measure extraction volume only. On the 2025 paper, 24 of 26 marks matched the manually recorded scores in order. The other scans included spurious or split rows. Review detected text and marks, remove stray rows and check missing questions before using rankings. The original scans and recognized text remain outside the repository.
+
+Final local checks passed. The static build completed, Node passed six tests and Playwright passed seven in 33 seconds. A synthetic image-only PDF exercised OCR, correction, reload and removal with no upload requests.
