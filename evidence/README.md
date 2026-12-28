@@ -1,5 +1,7 @@
 # Codex Evidence Pack
 
+[Download the project usage summary (PDF)](usage-summary.pdf) · [Recorded settings](model-settings.csv)
+
 **Exam Radar · GFG × OpenAI workshop**
 
 [Live application](https://exam-radar-hazel.vercel.app) · [Captioned walkthrough](walkthrough.mp4) · [Model record](models.md) · [Verified GitHub run](https://github.com/HarshaBM-25/exam_radar/actions/runs/52213494898) · [Source history](https://github.com/HarshaBM-25/exam_radar/commits/main/)
